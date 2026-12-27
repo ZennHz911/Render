@@ -1,0 +1,8 @@
+{
+  "name": "Zen Fakta Menarik - Eratosthenes Short",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": { "version": "3.11" }
+  },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y ffmpeg unzip && pip3 install --no-cache-dir numpy"
+}
