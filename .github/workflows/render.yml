@@ -1,0 +1,64 @@
+mkdir -p .github/workflows && cat << 'EOF' > .github/workflows/render.yml
+name: Render Zen Eratosthenes Short
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ffmpeg & numpy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install --no-cache-dir numpy
+
+      - name: Install Playwright & Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Build toon.js & audio stems
+        run: |
+          mkdir -p work stills frames out
+          node -e "const m=require('node:module'),fs=require('fs');fs.writeFileSync('web/toonbase.js',m.stripTypeScriptTypes(fs.readFileSync('vendor/toon.ts.txt','utf8'),{mode:'transform'}))"
+          cat web/toonbase.js web/roman.js > web/toon.js
+          python3 timing.py voice.wav script.txt --out work || true
+          python3 audio.py
+          python3 mix.py voice.wav music.wav sfx.wav
+
+      - name: Render frames (0..1232)
+        run: node render.mjs 0 1232 frames
+
+      - name: Encode MP4
+        run: |
+          chmod +x finish.sh
+          bash finish.sh "Zen-Eratosthenes-Short"
+
+      - name: Upload MP4 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zen-Eratosthenes-Short
+          path: |
+            out/Zen-Eratosthenes-Short.mp4
+            out/qa_sheet.jpg
+EOF
+git add .github/workflows/render.yml && git commit -m "Tambah workflow GitHub Actions untuk render MP4" && git push
